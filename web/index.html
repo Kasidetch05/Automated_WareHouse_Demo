@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Automated warehouse</title>
+<link rel="icon" href="img/icon.svg">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#rack"><img src="img/icon.svg" alt="" width="28" height="28">Automated warehouse</a>
+  <nav aria-label="Pages">
+    <a href="#rack">Rack</a>
+    <a href="#pallets">Pallets</a>
+    <a href="#jobs">Crane jobs</a>
+    <a href="#alarms">Alarms</a>
+  </nav>
+  <label class="find">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 4 4"/></svg>
+    <input id="find" type="search" placeholder="Find a pallet or product" aria-label="Find a pallet or product" autocomplete="off" spellcheck="false">
+  </label>
+  <time id="clock"></time>
+  <a class="bell" id="bell" href="#alarms" aria-label="No alarm">
+    <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.8a4.7 4.7 0 0 0-4.7 4.7c0 4.6-1.8 5.7-1.8 5.7h13s-1.8-1.1-1.8-5.7A4.7 4.7 0 0 0 10 2.8ZM8.4 15.8a1.7 1.7 0 0 0 3.2 0"/></svg>
+    <b hidden></b>
+  </a>
+</header>
+
+<main>
+<!-- ================= the rack, live ================= -->
+<section class="page" id="page-rack">
+  <div class="head">
+    <div class="title">
+      <h1>Live rack</h1>
+      <p>The 24 bins right now. Click one for its history.</p>
+    </div>
+    <dl class="tiles">
+      <div class="tile wide">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3v18M20 3v18M4 8h16M4 14h16M4 20h16M8 8V5h4v3M13 14v-3h4v3M7 20v-3h4v3"/></svg>
+        <dt>Bins in use</dt><dd><b id="t-used">0</b> of 24</dd>
+        <span class="meter"><i id="t-meter"></i></span><small id="t-share">0%</small>
+      </div>
+      <div class="tile store">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v11m-4.5-4.5L12 14l4.5-4.5M4 15v5h16v-5"/></svg>
+        <dt>Stored today</dt><dd><b id="t-stored">0</b></dd><small>pallets</small>
+      </div>
+      <div class="tile ship">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 14V3M7.5 7.5 12 3l4.5 4.5M4 15v5h16v-5"/></svg>
+        <dt>Shipped today</dt><dd><b id="t-shipped">0</b></dd><small>pallets</small>
+      </div>
+      <div class="tile">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13" r="7.5"/><path d="M12 9v4l2.5 2M9.5 2.5h5"/></svg>
+        <dt>Time per job</dt><dd><b id="t-seconds">–</b></dd><small>average today</small>
+      </div>
+    </dl>
+    <a class="button" href="http://localhost:8080/webvisu.htm" target="_blank" rel="noopener">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="10.5" rx="1.5"/><path d="M7 17h6M10 14v3"/></svg>
+      Open control panel
+    </a>
+  </div>
+
+  <div class="board">
+    <div class="left">
+      <div class="view">
+      <div class="strip" id="strip" role="status" hidden></div>
+      <div class="scene" id="scene">
+        <div class="mover" id="mover" aria-hidden="true"><i class="needle"></i><i class="fork"></i><span></span></div>
+        <div class="station in" id="infeed"></div>
+        <div class="station out" id="outfeed"></div>
+      </div>
+      <div class="faults" id="faults" role="group" aria-label="Machine faults"></div>
+      </div>
+      <section class="card stock">
+        <div class="bar"><h2>Products</h2><p id="shown">Click a product to see where it is in the rack.</p></div>
+        <div class="products" id="products"></div>
+      </section>
+    </div>
+
+    <aside class="right">
+      <section class="card machine">
+        <div class="bar"><h2>Crane</h2><span class="badge" id="mode">Waiting</span></div>
+        <img src="img/crane.webp" alt="" width="60" height="189">
+        <p class="now" id="now">Waiting</p>
+        <ol class="steps" id="steps" aria-hidden="true"></ol>
+        <dl class="cells">
+          <div><dt>Position</dt><dd id="c-x">–</dd></div>
+          <div><dt>Height</dt><dd id="c-y">–</dd></div>
+          <div><dt>Fork</dt><dd id="c-z">–</dd></div>
+        </dl>
+      </section>
+      <section class="card links">
+        <div class="bar"><h2>Connections</h2></div>
+        <dl class="cells two" id="links"></dl>
+      </section>
+      <section class="card bincard" id="bincard" hidden></section>
+      <section class="card activity">
+        <div class="bar"><h2>Activity</h2><a href="#jobs">View all</a></div>
+        <ol id="activity"></ol>
+      </section>
+    </aside>
+  </div>
+</section>
+
+<!-- ================= all pallets ================= -->
+<section class="page" id="page-pallets" hidden>
+  <div class="head">
+    <div class="title"><h1>Pallets</h1>
+      <p>Every pallet that came in, and where it is now.</p></div>
+    <div class="choice" id="places" role="group" aria-label="Where the pallet is"></div>
+  </div>
+  <div class="card table"><table id="pallet-table"></table><p class="cut" id="cut" hidden>These are the latest 200. Use the search to find an older pallet.</p></div>
+</section>
+
+<!-- ================= crane jobs ================= -->
+<section class="page" id="page-jobs" hidden>
+  <div class="head">
+    <div class="title"><h1>Crane jobs</h1>
+      <p>Each job stores one pallet or ships one.</p></div>
+    <div class="choice" id="periods" role="group" aria-label="Period">
+      <button value="hour">Last hour</button><button value="day">Last 24 hours</button><button value="week">Last 7 days</button>
+    </div>
+  </div>
+  <dl class="tiles four" id="job-tiles"></dl>
+  <div class="charts">
+    <section class="card"><div class="bar"><h2 id="flow-title">Pallets per 5 minutes</h2>
+      <ul class="legend"><li class="store">Stored</li><li class="ship">Shipped</li></ul></div><div class="chart" id="flow"></div></section>
+    <section class="card"><div class="bar"><h2>Jobs per bin</h2><p>Darker means more jobs</p></div><div class="heat" id="heat"></div></section>
+    <section class="card"><div class="bar"><h2>Seconds per job</h2>
+      <ul class="legend"><li class="store">Stored</li><li class="ship">Shipped</li></ul></div><div class="chart" id="speed"></div></section>
+    <section class="card table"><div class="bar"><h2>Latest jobs</h2></div><div class="scroll"><table id="job-table"></table></div></section>
+  </div>
+</section>
+
+<!-- ================= alarms ================= -->
+<section class="page" id="page-alarms" hidden>
+  <div class="head">
+    <div class="title"><h1>Alarms</h1>
+      <p id="alarm-now">No alarm at the moment.</p></div>
+  </div>
+  <div class="charts">
+    <section class="card table"><div class="bar"><h2>All alarm types</h2></div><table id="help-table"></table></section>
+    <section class="card table"><div class="bar"><h2>Latest alarms</h2></div><div class="scroll"><table id="alarm-table"></table></div></section>
+  </div>
+</section>
+</main>
+<div id="tip" role="tooltip" hidden></div>
+</body>
+</html>

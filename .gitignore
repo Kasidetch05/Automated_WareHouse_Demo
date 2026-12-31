@@ -1,0 +1,13 @@
+# Made by the Python programs while they run
+warehouse.db*
+__pycache__/
+
+# Made by OpenPLC Editor
+build/
+
+# Made by CODESYS, different on every computer
+*.opt
+*.~u
+*.bootinfo*
+*.compileinfo
+*.precompilecache
