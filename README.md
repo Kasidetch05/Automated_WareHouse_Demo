@@ -1,20 +1,13 @@
 <div align="center">
 
-<img src="docs/simulation.gif" alt="3D simulation: the crane takes a pallet out of the rack while forklifts, picking robots and mobile robots work around it" width="100%">
-
 # Automated Warehouse (AS/RS)
 
 **An automated storage and retrieval system, simulated on one PC.**<br>
 PLC logic in OpenPLC, operator panel in CODESYS, and a 3D machine, SQL history and live dashboard in Python.
 
-![IEC 61131-3 Structured Text](https://img.shields.io/badge/IEC_61131--3-Structured_Text-566274?style=flat-square)
-![OpenPLC Runtime v4](https://img.shields.io/badge/OpenPLC-Runtime_v4-2C4C78?style=flat-square)
-![CODESYS 3.5 SP22](https://img.shields.io/badge/CODESYS-3.5_SP22-E9602F?style=flat-square)
-![Modbus TCP](https://img.shields.io/badge/Modbus-TCP-0F7B57?style=flat-square)
-![Python 3.13](https://img.shields.io/badge/Python-3.13-3776AB?style=flat-square&logo=python&logoColor=white)
-![SQLite 3](https://img.shields.io/badge/SQLite-3-003B57?style=flat-square&logo=sqlite&logoColor=white)
+`OpenPLC` &nbsp; `CODESYS` &nbsp; `IEC 61131-3 Structured Text` &nbsp; `Modbus TCP` &nbsp; `Python` &nbsp; `SQLite`
 
-[How it works](#how-it-works) &nbsp;|&nbsp; [Live dashboard](#live-dashboard) &nbsp;|&nbsp; [Operator panel](#operator-panel) &nbsp;|&nbsp; [Fault handling](#fault-handling) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Signal map](#signal-map) &nbsp;|&nbsp; [SQL history](#sql-history)
+[Architecture](#architecture) &nbsp;|&nbsp; [Live dashboard](#live-dashboard) &nbsp;|&nbsp; [Operator panel](#operator-panel) &nbsp;|&nbsp; [Fault handling](#fault-handling) &nbsp;|&nbsp; [Getting started](#getting-started) &nbsp;|&nbsp; [Signal map](#signal-map) &nbsp;|&nbsp; [SQL history](#sql-history)
 
 </div>
 
@@ -32,9 +25,9 @@ The simulation is only the machine. It has motors and sensors, but no control lo
 | **SQL history** | Python, SQLite | Records every pallet, crane job and alarm |
 | **Dashboard** | Python, HTML, CSS, JavaScript | Shows the rack, the crane and the faults live in the browser |
 
-## How it works
+## Architecture
 
-All parts talk to OpenPLC over Modbus TCP.
+OpenPLC is the center of the system and the Modbus TCP server on port 1502. The panel, the 3D machine and the dashboard connect to it.
 
 ```mermaid
 flowchart LR
@@ -85,31 +78,25 @@ flowchart TB
 
 ## Live dashboard
 
-<img src="docs/dashboard.png" alt="Live dashboard with the 24 bins, the crane position, the connections and the latest activity" width="100%">
+The dashboard opens by itself at `http://localhost:8050`.
 
 - **Rack:** all 24 bins with pallet number and product. Click a bin to see its history.
 - **Crane:** current step, position, height and fork.
 - **Faults:** one lamp each for infeed jam, drive fault, pallet lost and outfeed jam.
 - **More pages:** all pallets, crane jobs with charts, and the alarm history.
 
-The dashboard reads OpenPLC ten times a second and sends every change to the browser. It uses only the web server from the Python standard library, so there is no web framework to install.
+It reads OpenPLC ten times a second and sends every change to the browser. It uses only the web server from the Python standard library, so there is no web framework to install.
 
 ## Operator panel
 
-<div align="center">
-<img src="docs/panel.png" alt="CODESYS operator panel with START, STOP, RESET, mode, crane step and alarm" width="520">
-</div>
+The panel runs in CODESYS and in the browser at `http://localhost:8080/webvisu.htm`.
 
 - **START** begins automatic mode. The simulation and the panel must be connected, the E-stop released and the crane homed.
 - **STOP** switches off all motors. START continues the job.
 - **RESET** clears an alarm. After that, the warehouse waits for START.
 - **Status:** the current mode, the crane step and the active alarm.
 
-The panel runs in CODESYS and in the browser at `http://localhost:8080/webvisu.htm`.
-
 ## Fault handling
-
-<img src="docs/fault.png" alt="Dashboard during an infeed jam: a red line tells the operator what to do, and the infeed lamp is red" width="100%">
 
 An alarm switches off all motors and stays on until RESET. The warehouse starts again only after START. Five of the alarms can be tried with one key in the simulation window.
 
@@ -282,8 +269,7 @@ Automated-Warehouse-Project/
 ├── dashboard.py             Live dashboard, also records the SQL history
 ├── database.py              SQL recorder and query tool
 ├── test_connection.py       Shows which parts are connected
-├── web/                     Dashboard page
-└── docs/                    Pictures for this README
+└── web/                     Dashboard page
 ```
 
 ## Good to know
